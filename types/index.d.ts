@@ -97,6 +97,95 @@ declare namespace Handlebars {
 
   export function create(): typeof Handlebars;
 
+  export function createTemplateCache(
+    options?: TemplateCacheOptions
+  ): TemplateCache;
+
+  export interface TemplateCacheOptions {
+    /**
+     * Maximum number of compiled templates kept in the LRU cache.
+     * Defaults to 10000. Pass `Infinity` to opt out of bounding.
+     */
+    maxEntries?: number;
+    /**
+     * When true, commits do not require every static partial reference to
+     * resolve against the cache's partial set. Defaults to false.
+     */
+    allowUnresolvedPartials?: boolean;
+    /**
+     * When false, commits that would publish a recursive static partial
+     * dependency are rejected. Defaults to true.
+     */
+    allowCycles?: boolean;
+    /** Compile options used for string partials. */
+    partialCompileOptions?: CompileOptions;
+  }
+
+  export interface TemplateCacheStats {
+    templates: number;
+    partials: number;
+    cachedEntries: number;
+    maxEntries: number;
+    hits: number;
+    misses: number;
+    evictions: number;
+    version: number;
+  }
+
+  export interface TemplateCacheDependents {
+    templates: string[];
+    partials: string[];
+  }
+
+  export class TemplateCache {
+    constructor(env: typeof Handlebars, options?: TemplateCacheOptions);
+    readonly version: number;
+    stats(): TemplateCacheStats;
+    hasTemplate(name: string): boolean;
+    hasPartial(name: string): boolean;
+    templateNames(): string[];
+    partialNames(): string[];
+    dependentsOf(partialName: string): TemplateCacheDependents;
+    begin(): TemplateCacheTransaction;
+    update(mutator: (txn: TemplateCacheTransaction) => void): TemplateCache;
+    setTemplate(
+      name: string,
+      source: string | HandlebarsTemplateDelegate,
+      compileOptions?: CompileOptions
+    ): TemplateCache;
+    setPartial(
+      name: string,
+      partial: string | HandlebarsTemplateDelegate
+    ): TemplateCache;
+    removeTemplate(name: string): TemplateCache;
+    removePartial(name: string): TemplateCache;
+    clear(): TemplateCache;
+    getTemplate<T = any>(
+      name: string
+    ): HandlebarsTemplateDelegate<T> | undefined;
+    render<T = any>(
+      name: string,
+      context: T,
+      runtimeOptions?: RuntimeOptions
+    ): string;
+  }
+
+  export class TemplateCacheTransaction {
+    setTemplate(
+      name: string,
+      source: string | HandlebarsTemplateDelegate,
+      compileOptions?: CompileOptions
+    ): TemplateCacheTransaction;
+    setPartial(
+      name: string,
+      partial: string | HandlebarsTemplateDelegate
+    ): TemplateCacheTransaction;
+    removeTemplate(name: string): TemplateCacheTransaction;
+    removePartial(name: string): TemplateCacheTransaction;
+    commit(): TemplateCache;
+    cancel(): TemplateCache;
+  }
+
   export const escapeExpression: typeof Utils.escapeExpression;
   //export const Utils: typeof hbs.Utils;
   export const logger: Logger;

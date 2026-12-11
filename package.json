@@ -67,6 +67,7 @@
     "test:serve": "pnpm dlx serve -l 9999 .",
     "test:integration": "pnpm run build && ./tests/integration/run-integration-tests.sh",
     "bench": "node tests/bench/perf.js",
+    "bench:template-cache": "node --expose-gc tests/bench/template-cache.js --check",
     "bench:compare": "node tests/bench/compare.js",
     "bench:size": "node tests/bench/size.js",
     "--- combined tasks ---": "",

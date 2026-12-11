@@ -573,3 +573,80 @@ describe('AST discriminated union', () => {
     }
   });
 });
+
+// ---------------------------------------------------------------------------
+// Handlebars.createTemplateCache
+// ---------------------------------------------------------------------------
+describe('Handlebars.createTemplateCache', () => {
+  test('returns a TemplateCache', () => {
+    expect(
+      Handlebars.createTemplateCache()
+    ).type.toBe<Handlebars.TemplateCache>();
+    expect(
+      Handlebars.createTemplateCache({
+        maxEntries: 100,
+        allowUnresolvedPartials: true,
+        allowCycles: false,
+        partialCompileOptions: { noEscape: true },
+      })
+    ).type.toBe<Handlebars.TemplateCache>();
+  });
+
+  test('cache lifecycle methods', () => {
+    const cache = Handlebars.createTemplateCache({ maxEntries: 10 });
+    expect(cache.version).type.toBe<number>();
+    expect(cache.stats().hits).type.toBe<number>();
+    expect(cache.hasTemplate('x')).type.toBe<boolean>();
+    expect(cache.hasPartial('x')).type.toBe<boolean>();
+    expect(cache.templateNames()).type.toBe<string[]>();
+    expect(cache.partialNames()).type.toBe<string[]>();
+    expect(cache.dependentsOf('p').templates).type.toBe<string[]>();
+    expect(
+      cache.setTemplate('t', '{{x}}')
+    ).type.toBe<Handlebars.TemplateCache>();
+    expect(
+      cache.setPartial('p', '{{x}}')
+    ).type.toBe<Handlebars.TemplateCache>();
+    expect(cache.removeTemplate('t')).type.toBe<Handlebars.TemplateCache>();
+    expect(cache.removePartial('p')).type.toBe<Handlebars.TemplateCache>();
+    expect(cache.clear()).type.toBe<Handlebars.TemplateCache>();
+  });
+
+  test('render returns a string', () => {
+    const cache = Handlebars.createTemplateCache();
+    cache.setTemplate('t', '{{name}}');
+    expect(cache.render('t', { name: 'x' })).type.toBe<string>();
+    expect(cache.render('t', { name: 'x' }, { data: {} })).type.toBe<string>();
+  });
+
+  test('getTemplate returns a delegate or undefined', () => {
+    const cache = Handlebars.createTemplateCache();
+    expect(cache.getTemplate('t')).type.toBe<
+      HandlebarsTemplateDelegate<any> | undefined
+    >();
+  });
+
+  test('transactions', () => {
+    const cache = Handlebars.createTemplateCache();
+    const txn = cache.begin();
+    expect(
+      txn.setTemplate('t', '{{x}}')
+    ).type.toBe<Handlebars.TemplateCacheTransaction>();
+    expect(
+      txn.setPartial('p', '{{x}}')
+    ).type.toBe<Handlebars.TemplateCacheTransaction>();
+    expect(
+      txn.removeTemplate('t')
+    ).type.toBe<Handlebars.TemplateCacheTransaction>();
+    expect(
+      txn.removePartial('p')
+    ).type.toBe<Handlebars.TemplateCacheTransaction>();
+    expect(txn.commit()).type.toBe<Handlebars.TemplateCache>();
+    expect(cache.begin().cancel()).type.toBe<Handlebars.TemplateCache>();
+    expect(
+      cache.update((t) => {
+        t.setTemplate('t', '{{x}}');
+      })
+    ).type.toBe<Handlebars.TemplateCache>();
+  });
+});
